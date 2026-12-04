@@ -23,6 +23,9 @@ import { isEmpty } from 'lodash'
 
 import { Icon } from '@kube-design/components'
 import { Card } from 'components/Base'
+import ConfigReferenceSummary, {
+  EnvironmentHeading,
+} from './ConfigReferenceSummary'
 
 import styles from './index.scss'
 
@@ -34,6 +37,7 @@ export default class ContainerItem extends React.Component {
     detail: PropTypes.object,
     expand: PropTypes.bool,
     loading: PropTypes.bool,
+    loadReference: PropTypes.func,
   }
 
   static defaultProps = {
@@ -96,9 +100,10 @@ export default class ContainerItem extends React.Component {
   }
 
   renderContent() {
-    const { variables } = this.props.detail
+    const { detail, loadReference } = this.props
+    const { variables = [], env = [], envFrom } = detail
 
-    if (isEmpty(variables)) return null
+    if (isEmpty(variables) && !loadReference) return null
 
     return (
       <div
@@ -107,6 +112,7 @@ export default class ContainerItem extends React.Component {
           e.stopPropagation()
         }}
       >
+        {loadReference && <EnvironmentHeading count={(env || []).length} />}
         <ul className={styles.variables}>
           {variables.map(({ name, value }) => {
             const isHider = this.handleHideValue(name)
@@ -119,6 +125,12 @@ export default class ContainerItem extends React.Component {
             )
           })}
         </ul>
+        {loadReference && !isEmpty(envFrom) && (
+          <ConfigReferenceSummary
+            detail={detail}
+            loadReference={loadReference}
+          />
+        )}
       </div>
     )
   }

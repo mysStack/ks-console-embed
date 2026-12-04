@@ -24,12 +24,23 @@ import { isEmpty, get } from 'lodash'
 import EnvStore from 'stores/workload/env'
 
 import ContainerEnvCard from 'components/Cards/Containers/EnvVariables'
+import { createReferenceReader } from 'components/Cards/Containers/EnvVariables/envFromPreview'
 
 class EnvVariables extends React.Component {
   constructor(props) {
     super(props)
 
     this.envStore = new EnvStore()
+    this.loadReference = createReferenceReader((reference, scope) =>
+      request.get(
+        `api/v1${this.envStore.getPath(scope)}/${
+          reference.kind === 'secret' ? 'secrets' : 'configmaps'
+        }/${reference.name}`,
+        {},
+        {},
+        () => undefined
+      )
+    )
     this.fetchData()
   }
 
@@ -84,13 +95,21 @@ class EnvVariables extends React.Component {
 
   render() {
     const { data, isLoading } = toJS(this.envStore.list)
+    const showReferences = [
+      'deployments',
+      'statefulsets',
+      'daemonsets',
+    ].includes(this.module)
 
     return (
-      <div>
+      <div
+        data-test={showReferences ? 'native-config-reference-env' : undefined}
+      >
         {data.map((container, index) => (
           <ContainerEnvCard
-            key={index}
+            key={`${container.type}:${container.name}`}
             detail={container}
+            loadReference={showReferences ? this.loadReference : undefined}
             expand={index === 0}
             loading={isLoading}
           />
