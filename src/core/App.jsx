@@ -40,6 +40,7 @@ import {
 } from './routeSync'
 import {
   createTriggerActionHandler,
+  createMainWorkloadEditor,
   shouldListenForHostActions,
 } from './wujieActions'
 
@@ -114,6 +115,16 @@ class App extends Component {
       wujie.bus.$on('triggerAction', onTrigger)
       this.offTriggerAction = () => {
         wujie.bus.$off && wujie.bus.$off('triggerAction', onTrigger)
+      }
+    } else if (wujie?.bus && window.__WUJIE?.id === 'consolev3') {
+      const openEditor = createMainWorkloadEditor(
+        this.rootStore,
+        () => this.history.location.pathname,
+        () => window.__WUJIE?.activeFlag === true
+      )
+      wujie.bus.$on('openMainWorkloadEditor', openEditor)
+      this.offTriggerAction = () => {
+        wujie.bus.$off('openMainWorkloadEditor', openEditor)
       }
     }
     getActions().then(actions => {

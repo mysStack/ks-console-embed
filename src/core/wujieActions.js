@@ -46,3 +46,34 @@ export function createTriggerActionHandler(rootStore) {
     return true
   }
 }
+
+// The host may reuse this app only for the workload currently displayed here.
+export function createMainWorkloadEditor(rootStore, getPathname, isActive) {
+  return (params = {}, respond) => {
+    const { v3Module, v3StoreParams: module, detail, ...rest } = params
+    const action = rootStore.actions['workload.template.edit']
+    if (
+      !isActive() ||
+      !action ||
+      typeof respond !== 'function' ||
+      v3Module !== 'workload' ||
+      !['deployments', 'statefulsets', 'daemonsets'].includes(module) ||
+      !detail?.cluster ||
+      !detail?.namespace ||
+      !detail?.name
+    ) {
+      return
+    }
+    const path = `/clusters/${detail.cluster}/projects/${detail.namespace}/${module}/${detail.name}`
+    const pathname = getPathname()
+    if (!(pathname.endsWith(path) || pathname.includes(`${path}/`))) {
+      return
+    }
+    const close = action.on({
+      ...rest,
+      detail,
+      store: getStore(v3Module, module),
+    })
+    respond(close)
+  }
+}

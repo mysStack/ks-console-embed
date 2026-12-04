@@ -280,6 +280,11 @@ export default {
         hideVolumeSetting: store.module === 'statefulsets',
         ...props,
       })
+      return () => {
+        if (!modal.parentNode) return
+        props.onCancel && props.onCancel()
+        Modal.close(modal)
+      }
     },
   },
   'workload.service.edit': {
