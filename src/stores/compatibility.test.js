@@ -98,7 +98,51 @@ describe('KubeSphere v4 API compatibility', () => {
       cluster: 'host',
       namespace: 'dev-wms',
       ownerKind: 'ReplicaSet',
+      pod: 'wms-admin-server-cff8c469f-j9bqx',
     })
+  })
+
+  it('scopes ranked pods and time series to the selected workload', async () => {
+    const store = new PodMonitor()
+    const scope = {
+      cluster: 'host',
+      namespace: 'dev-wms',
+      workloadKind: 'deployment',
+      workloadName: 'example',
+    }
+    const expected = {
+      cluster: 'host',
+      namespace: 'dev-wms',
+      workload_kind: 'deployment',
+      workload_name: 'example',
+    }
+    const oldRequest = global.request
+    global.request = { get: jest.fn().mockResolvedValue({ results: [] }) }
+    try {
+      await store.fetchSortedMetrics({
+        ...scope,
+        metrics: ['pod_cpu_usage'],
+        limit: 5,
+      })
+      expect(global.request.get).toHaveBeenCalledWith(store.getApi(), {
+        ...expected,
+        metrics_filter: 'pod_cpu_usage$',
+        sort_metric: 'pod_cpu_usage',
+        limit: 5,
+        page: 1,
+      })
+      expect(store.getParams({ ...scope, resources: [], last: true })).toEqual(
+        expected
+      )
+      expect(
+        store.getParams({ ...scope, resources: ['pod-a'], last: true })
+      ).toEqual({
+        ...expected,
+        resources_filter: 'pod-a$',
+      })
+    } finally {
+      global.request = oldRequest
+    }
   })
 
   it('lists storageclasses via storage.k8s.io kapis (not removed resources API)', () => {

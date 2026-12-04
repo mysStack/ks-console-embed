@@ -17,7 +17,7 @@
  */
 
 import { action, observable } from 'mobx'
-import { isEmpty, omit } from 'lodash'
+import { isEmpty } from 'lodash'
 
 import { to } from 'utils'
 
@@ -37,14 +37,17 @@ export default class PodMonitor extends Base {
 
   getApi = () => `${this.apiVersion}/pod_metrics`
 
-  handleParams = params =>
-    omit(params, ['workloadKind', 'workloadName', 'pod'])
+  handleParams = ({ workloadKind, workloadName, ...params }) => ({
+    ...params,
+    ...(workloadKind && { workload_kind: workloadKind }),
+    ...(workloadName && { workload_name: workloadName }),
+  })
 
   @action
   async fetchSortedMetrics({ limit, page, more, metrics = [], ...filters }) {
     this.sort.isLoading = true
 
-    const params = {}
+    const params = this.getParams({ ...filters, metrics, last: true })
 
     if (!isEmpty(metrics)) {
       params.sort_metric = metrics.join('|')
