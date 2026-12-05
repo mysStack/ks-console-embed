@@ -16,7 +16,7 @@
  * along with KubeSphere Console.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import React, { Component } from 'react'
+import React, { Component, Suspense, lazy } from 'react'
 import { inject, observer, Provider } from 'mobx-react'
 import { Loading } from '@kube-design/components'
 import { set, pick } from 'lodash'
@@ -26,7 +26,13 @@ import { renderRoutes } from 'utils/router.config'
 import ProjectStore from 'stores/project'
 import ClusterStore from 'stores/cluster'
 
-import routes from './routes'
+import { createProjectRouteLoader } from './projectRouteLoader'
+
+const loadProjectRoutes = createProjectRouteLoader(
+  () => import(/* webpackChunkName: "projects" */ './routes'),
+  renderRoutes
+)
+const ProjectRoutes = lazy(loadProjectRoutes)
 
 @inject('rootStore')
 @observer
@@ -37,6 +43,9 @@ class ProjectLayout extends Component {
     this.store = new ProjectStore()
     this.clusterStore = new ClusterStore()
 
+    // Start only for a mounted project route; no speculative scope reads.
+    // The real layout still owns every existing permission check and store.
+    void loadProjectRoutes().catch(() => {})
     this.init(props.match.params)
   }
 
@@ -99,7 +108,13 @@ class ProjectLayout extends Component {
       return <Loading className="ks-page-loading" />
     }
 
-    return <Provider projectStore={this.store}>{renderRoutes(routes)}</Provider>
+    return (
+      <Provider projectStore={this.store}>
+        <Suspense fallback={<Loading className="ks-page-loading" />}>
+          <ProjectRoutes />
+        </Suspense>
+      </Provider>
+    )
   }
 }
 

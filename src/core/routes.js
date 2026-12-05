@@ -22,6 +22,9 @@ import BaseLayout from 'core/layouts/Base'
 import Login from 'core/containers/Login'
 import LoginConfirm from 'core/containers/LoginConfirm'
 import PasswordConfirm from 'core/containers/PasswordConfirm'
+// The project shell already depends on stores in the main bundle. Load its
+// actual route content concurrently with normal project initialization.
+import Projects from 'projects/App.jsx'
 
 const Console = lazy(() =>
   import(/* webpackChunkName: "console" */ 'console/App.jsx')
@@ -37,9 +40,6 @@ const Settings = lazy(() =>
 )
 const Workspaces = lazy(() =>
   import(/* webpackChunkName: "workspaces" */ 'workspaces/App.jsx')
-)
-const Projects = lazy(() =>
-  import(/* webpackChunkName: "projects" */ 'projects/App.jsx')
 )
 const FederatedProjects = lazy(() =>
   import(/* webpackChunkName: "fedprojects" */ 'fedprojects/App.jsx')
