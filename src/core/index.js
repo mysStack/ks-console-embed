@@ -26,6 +26,7 @@ import request from 'utils/request'
 import App from './App'
 import GlobalValue from './global'
 import i18n from './i18n'
+import { createBootstrapRenderer } from './bootstrapRender'
 
 require('@babel/polyfill')
 
@@ -63,17 +64,20 @@ window.request = request
 
 globals.app = new GlobalValue()
 
-const render = async component => {
-  const { locales } = await i18n.init()
-  ReactDOM.render(
-    <Suspense fallback={<Loading className="ks-page-loading" />}>
-      <LocaleProvider locales={locales} localeKey="lang" ignoreWarnings>
-        {component}
-      </LocaleProvider>
-    </Suspense>,
-    document.getElementById('root')
-  )
-}
+const render = createBootstrapRenderer({
+  appWindow: window,
+  getRoot: () => document.getElementById('root'),
+  initLocales: i18n.init,
+  mount: (component, locales, root) =>
+    ReactDOM.render(
+      <Suspense fallback={<Loading className="ks-page-loading" />}>
+        <LocaleProvider locales={locales} localeKey="lang" ignoreWarnings>
+          {component}
+        </LocaleProvider>
+      </Suspense>,
+      root
+    ),
+})
 
 render(<App />)
 
