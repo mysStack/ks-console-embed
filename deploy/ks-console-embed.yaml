@@ -27,7 +27,7 @@ spec:
     spec:
       containers:
         - name: ks-console-embed
-          image: docker.io/mingys/ks-console-embed@sha256:0ffddc82ac67770d153945d1963ac78888bd824960fec050837ed1bb0fb737f4
+          image: docker.io/mingys/ks-console-embed@sha256:f9846da4939e5ead8218a1da49e541e85f7f1af15316a300884011dc56bb9fc4
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
