@@ -7,6 +7,9 @@ RUN rm -rf /usr/share/nginx/html/*
 
 COPY embed/nginx.conf /etc/nginx/nginx.conf
 COPY dist/ /usr/share/nginx/html/dist/v3dist/
+COPY embed/precompress.sh /tmp/precompress-v3-assets.sh
+RUN sh /tmp/precompress-v3-assets.sh /usr/share/nginx/html/dist/v3dist \
+    && rm /tmp/precompress-v3-assets.sh
 
 # 兼容部分 CSS/字体写成 /dist/v3dist/dist/v3dist/assets/
 RUN mkdir -p /usr/share/nginx/html/dist/v3dist/dist/v3dist \

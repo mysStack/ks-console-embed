@@ -6,6 +6,7 @@ const test = require('node:test');
 const source = fs.readFileSync(path.join(__dirname, 'nginx.conf'), 'utf8');
 
 test('hashed v3dist assets are cached immutably', () => {
+  assert.match(source, /gzip_static\s+on/);
   assert.match(source, /gzip_vary\s+on/);
   assert.match(source, /max-age=31536000,\s*immutable/);
 });
