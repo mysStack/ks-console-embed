@@ -25,8 +25,12 @@
     display: flex;
   }
 
-  .content {
+  // The generic last-child rule above is more specific than .content.
+  // Keep the heading, explicit variables, and reference summary vertically stacked.
+  & > div.content:last-child {
     display: block;
+    width: 100%;
+    min-width: 0;
   }
 
   .arrow {
