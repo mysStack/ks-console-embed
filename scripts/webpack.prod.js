@@ -107,7 +107,10 @@ const config = smp.wrap({
     concatenateModules: true,
     minimize: true,
     splitChunks: {
-      chunks: 'async',
+      // Keep the focused workload editor independent of the full console's
+      // combined vendor and common chunks. Its own dependencies stay in this chunk.
+      chunks: chunk =>
+        !chunk.canBeInitial() && chunk.name !== 'workload-editor-action',
       minChunks: 1,
       maxAsyncRequests: 5,
       maxInitialRequests: 5,
