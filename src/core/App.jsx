@@ -43,9 +43,19 @@ import {
   createMainWorkloadEditor,
   shouldListenForHostActions,
 } from './wujieActions'
+import {
+  createActionRegistryLoader,
+  shouldLoadWorkloadEditorOnly,
+} from './actionRegistryLoader'
 
 const getActions = lazy(() =>
   import(/* webpackChunkName: "actions" */ 'actions')
+)
+
+const getWorkloadEditorActions = lazy(() =>
+  import(
+    /* webpackChunkName: "workload-editor-action" */ 'actions/workloadTemplateEdit'
+  )
 )
 
 class App extends Component {
@@ -81,7 +91,11 @@ class App extends Component {
           ) {
             return
           }
-          notifyHostRouteChange(location, action, `${previous.pathname}${previous.search || ''}${previous.hash || ''}`)
+          notifyHostRouteChange(
+            location,
+            action,
+            `${previous.pathname}${previous.search || ''}${previous.hash || ''}`
+          )
         })
     this.offTriggerAction = null
     this.pendingTriggerAction = null
@@ -103,6 +117,32 @@ class App extends Component {
     }
     const wujie = window.$wujie
     const handleTrigger = createTriggerActionHandler(this.rootStore)
+    this.actionRegistryActive = true
+    let registryReady = false
+    const registry = createActionRegistryLoader({
+      loadEditor: getWorkloadEditorActions,
+      loadAll: getActions,
+      register: actions => this.rootStore.registerActions(actions),
+      hasAction: id => Boolean(this.rootStore.actions[id]),
+      isActive: () => this.actionRegistryActive,
+    })
+    const drainPending = () => {
+      const pending = this.pendingTriggerAction
+      if (!pending || !this.actionRegistryActive) return
+      if (handleTrigger(pending.actionId, pending.params)) {
+        if (this.pendingTriggerAction === pending)
+          this.pendingTriggerAction = null
+        return
+      }
+      // Rapid reopen during a cancelled specialized startup can request a different
+      // action. Load the normal registry before retrying that exact pending request.
+      registry.ensureAll().then(() => {
+        if (!this.actionRegistryActive || this.pendingTriggerAction !== pending)
+          return
+        this.pendingTriggerAction = null
+        handleTrigger(pending.actionId, pending.params)
+      })
+    }
     if (
       wujie?.bus &&
       shouldListenForHostActions(wujie, window.__WUJIE && window.__WUJIE.id)
@@ -110,6 +150,7 @@ class App extends Component {
       const onTrigger = (actionId, params = {}) => {
         if (!handleTrigger(actionId, params)) {
           this.pendingTriggerAction = { actionId, params }
+          if (registryReady) drainPending()
         }
       }
       wujie.bus.$on('triggerAction', onTrigger)
@@ -127,21 +168,24 @@ class App extends Component {
         wujie.bus.$off('openMainWorkloadEditor', openEditor)
       }
     }
-    getActions().then(actions => {
-      this.rootStore.registerActions(actions.default)
-      if (this.pendingTriggerAction) {
-        const pending = this.pendingTriggerAction
-        this.pendingTriggerAction = null
-        handleTrigger(pending.actionId, pending.params)
-      }
-      const appName =
-        (window.__WUJIE && window.__WUJIE.id) ||
-        get(wujie, 'props.name', 'consolev3')
-      wujie?.bus?.$emit('loadCompleted', appName)
-    })
+    registry
+      .loadInitial(
+        this.skipHostRoute && shouldLoadWorkloadEditorOnly(wujie?.props)
+      )
+      .then(() => {
+        if (!this.actionRegistryActive) return
+        registryReady = true
+        drainPending()
+        const appName =
+          (window.__WUJIE && window.__WUJIE.id) ||
+          get(wujie, 'props.name', 'consolev3')
+        wujie?.bus?.$emit('loadCompleted', appName)
+      })
   }
 
   componentWillUnmount() {
+    this.actionRegistryActive = false
+    this.pendingTriggerAction = null
     this.unlistenRoute()
     this.offTriggerAction && this.offTriggerAction()
   }
@@ -151,9 +195,7 @@ class App extends Component {
       <Provider rootStore={this.rootStore}>
         {this.skipHostRoute ? (
           <div data-test="console-v3-actions-root">
-            <style>
-              {`html,body,#root{background:transparent!important}`}
-            </style>
+            <style>{`html,body,#root{background:transparent!important}`}</style>
           </div>
         ) : (
           <Router history={this.history}>{renderRoutes(routes)}</Router>

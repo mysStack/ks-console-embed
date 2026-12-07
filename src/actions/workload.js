@@ -26,7 +26,6 @@ import CreateModal from 'components/Modals/Create'
 import RedeployModal from 'projects/components/Modals/Redeploy'
 import RollBackModal from 'projects/components/Modals/RollBack'
 import HPAModal from 'projects/components/Modals/HPA'
-import EditConfigTemplateModal from 'projects/components/Modals/ConfigTemplate'
 import EditServiceModal from 'projects/components/Modals/ServiceSetting/StatefulSet'
 import ClusterDiffSettings from 'components/Forms/Workload/ClusterDiffSettings'
 import DeleteModal from 'projects/components/Modals/WorkloadDelete'
@@ -255,36 +254,6 @@ export default {
         modal: HPAModal,
         ...props,
       })
-    },
-  },
-  'workload.template.edit': {
-    on({ store, detail, success, supportGpuSelect = false, ...props }) {
-      const modal = Modal.open({
-        onOk: data => {
-          const customMode = get(data, 'spec.template.spec.customMode', {})
-
-          if (!isEmpty(customMode)) {
-            delete data.spec.template.spec.customMode
-          }
-
-          store.update(detail, data).then(() => {
-            Modal.close(modal)
-            success && success()
-          })
-        },
-        store,
-        module: store.module,
-        detail: toJS(detail._originData),
-        modal: EditConfigTemplateModal,
-        supportGpuSelect,
-        hideVolumeSetting: store.module === 'statefulsets',
-        ...props,
-      })
-      return () => {
-        if (!modal.parentNode) return
-        props.onCancel && props.onCancel()
-        Modal.close(modal)
-      }
     },
   },
   'workload.service.edit': {
