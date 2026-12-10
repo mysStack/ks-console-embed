@@ -22,13 +22,17 @@ import { action, observable } from 'mobx'
 import { LIST_DEFAULT_ORDER } from 'utils/constants'
 
 import Base from 'stores/base'
+import { extensionReadUrl } from './readUrl'
 
 export default class AlertStore extends Base {
   @observable
-  ruleCount = 0
+  listUnavailable = false
 
   @observable
-  builtinRuleCount = 0
+  ruleCount = undefined
+
+  @observable
+  builtinRuleCount = undefined
 
   get apiVersion() {
     return 'kapis/alerting.kubesphere.io/v2beta1'
@@ -60,6 +64,7 @@ export default class AlertStore extends Base {
   }
 
   getListUrl = (params = {}) =>
+    extensionReadUrl(params, this.getAlertPath(params)) ||
     `${this.apiVersion}${this.getPath(params)}/${this.getAlertPath(params)}${
       params.dryRun ? '?dryRun=All' : ''
     }`
@@ -102,10 +107,18 @@ export default class AlertStore extends Base {
       params.builtin = true
     }
 
-    const result = await request.get(
-      this.getResourceUrl({ cluster, workspace, namespace, ruleName, type }),
-      this.getFilterParams(params)
-    )
+    let result
+    try {
+      result = await request.get(
+        this.getResourceUrl({ cluster, workspace, namespace, ruleName, type }),
+        this.getFilterParams(params)
+      )
+      this.listUnavailable = false
+    } catch (error) {
+      this.listUnavailable = true
+      this.list.update({ data: [], isLoading: false, selectedRowKeys: [] })
+      return []
+    }
     const data = (get(result, 'items') || []).map((item, index) => ({
       cluster,
       namespace,
@@ -130,17 +143,22 @@ export default class AlertStore extends Base {
 
   @action
   async fetchCount({ cluster, namespace }) {
-    const result = await Promise.all([
-      request.get(this.getResourceUrl({ cluster, namespace }), {
-        page: 1,
-        limit: 1,
-      }),
-      request.get(
-        this.getResourceUrl({ cluster, namespace, type: 'builtin' }),
-        { page: 1, limit: 1, builtin: true }
-      ),
-    ])
-    this.ruleCount = get(result, '0.totalItems', 0)
-    this.builtinRuleCount = get(result, '1.totalItems', 0)
+    try {
+      const result = await Promise.all([
+        request.get(this.getResourceUrl({ cluster, namespace }), {
+          page: 1,
+          limit: 1,
+        }),
+        request.get(
+          this.getResourceUrl({ cluster, namespace, type: 'builtin' }),
+          { page: 1, limit: 1, builtin: true }
+        ),
+      ])
+      this.ruleCount = get(result, '0.totalItems', 0)
+      this.builtinRuleCount = get(result, '1.totalItems', 0)
+    } catch (error) {
+      this.ruleCount = undefined
+      this.builtinRuleCount = undefined
+    }
   }
 }

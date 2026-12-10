@@ -17,6 +17,7 @@
  */
 
 module.exports = {
+  ALERTING_DATA_UNAVAILABLE: 'Alerting data could not be loaded. Check the alerting service and your access permissions.',
   // Banner
   REQUESTS_FOR_PUSH_AN_ALARM_Q: 'How do I receive alerts if an alerting policy is triggered?',
   REQUESTS_FOR_PUSH_AN_ALARM_A: 'The platform administrator needs to select a notification method and configure the server corresponding to the method.',

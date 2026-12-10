@@ -19,6 +19,7 @@
 import { get, set } from 'lodash'
 import { action, observable } from 'mobx'
 import Base from 'stores/base'
+import { extensionReadUrl } from './readUrl'
 
 export default class AlertRuleStore extends Base {
   get yamlApiVersion() {
@@ -48,6 +49,7 @@ export default class AlertRuleStore extends Base {
   }
 
   getListUrl = (params = {}) =>
+    (!params.k8sOpt && extensionReadUrl(params, this.getRulePath(params))) ||
     `${params.k8sOpt ? this.apiVersion : this.ksApiVersion}${this.getPath(
       params
     )}/${this.getRulePath(params)}${params.dryRun ? '?dryRun=All' : ''}`
@@ -55,10 +57,13 @@ export default class AlertRuleStore extends Base {
   getResourceUrl = this.getListUrl
 
   @observable
-  ruleCount = 0
+  listUnavailable = false
 
   @observable
-  builtinRuleCount = 0
+  ruleCount = undefined
+
+  @observable
+  builtinRuleCount = undefined
 
   @observable
   targetsMetadata = []
@@ -110,10 +115,18 @@ export default class AlertRuleStore extends Base {
       params.builtin = true
     }
 
-    const result = await request.get(
-      this.getResourceUrl({ cluster, namespace, type }),
-      this.getFilterParams(params)
-    )
+    let result
+    try {
+      result = await request.get(
+        this.getResourceUrl({ cluster, namespace, type }),
+        this.getFilterParams(params)
+      )
+      this.listUnavailable = false
+    } catch (error) {
+      this.listUnavailable = true
+      this.list.update({ data: [], isLoading: false, selectedRowKeys: [] })
+      return []
+    }
     const data = (get(result, 'items') || []).map(item => ({
       cluster,
       namespace,
@@ -137,18 +150,23 @@ export default class AlertRuleStore extends Base {
 
   @action
   async fetchCount({ cluster, namespace }) {
-    const result = await Promise.all([
-      request.get(this.getResourceUrl({ cluster, namespace }), {
-        page: 1,
-        limit: -1,
-      }),
-      request.get(
-        this.getResourceUrl({ cluster, namespace, type: 'builtin' }),
-        { page: 1, limit: -1, builtin: true }
-      ),
-    ])
-    this.ruleCount = get(result, '0.items', []).length
-    this.builtinRuleCount = get(result, '1.items', []).length
+    try {
+      const result = await Promise.all([
+        request.get(this.getResourceUrl({ cluster, namespace }), {
+          page: 1,
+          limit: -1,
+        }),
+        request.get(
+          this.getResourceUrl({ cluster, namespace, type: 'builtin' }),
+          { page: 1, limit: -1, builtin: true }
+        ),
+      ])
+      this.ruleCount = get(result, '0.items', []).length
+      this.builtinRuleCount = get(result, '1.items', []).length
+    } catch (error) {
+      this.ruleCount = undefined
+      this.builtinRuleCount = undefined
+    }
   }
 
   @action

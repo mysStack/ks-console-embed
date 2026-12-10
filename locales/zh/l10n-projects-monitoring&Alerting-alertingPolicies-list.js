@@ -16,6 +16,7 @@
  * along with KubeSphere Console.  If not, see <https://www.gnu.org/licenses/>.
  */
 module.exports = {
+  ALERTING_DATA_UNAVAILABLE: '无法读取告警数据。请检查告警服务和当前账号的访问权限。',
   // Banner
   REQUESTS_FOR_PUSH_AN_ALARM_Q: '如何在告警策略触发后接收告警？',
   REQUESTS_FOR_PUSH_AN_ALARM_A: '平台管理员需要选择告警通知的方式并配置与该方式对应的服务器。',

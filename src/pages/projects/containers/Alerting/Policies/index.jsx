@@ -22,6 +22,7 @@ import Banner from 'components/Cards/Banner'
 import withList, { ListPage } from 'components/HOCs/withList'
 
 import Table from 'components/Tables/List'
+import Unavailable from '../Unavailable'
 import { get } from 'lodash'
 import { getDisplayName, getLocalTime } from 'utils'
 import { ALERTING_STATUS } from 'utils/alerting'
@@ -417,14 +418,18 @@ export default class AlertingPolicy extends React.Component {
           tabs={this.tabs}
           className={classNames(styles.tab_button, bannerProps.className)}
         />
-        <Table
-          {...tableProps}
-          rowKey={rowKey}
-          itemActions={this.itemActions}
-          columns={this.getColumns()}
-          tableActions={tableActions}
-          onCreate={onCreate}
-        />
+        {this.props.store.listUnavailable ? (
+          <Unavailable retry={() => this.getData()} />
+        ) : (
+          <Table
+            {...tableProps}
+            rowKey={rowKey}
+            itemActions={this.itemActions}
+            columns={this.getColumns()}
+            tableActions={tableActions}
+            onCreate={onCreate}
+          />
+        )}
       </ListPage>
     )
   }
