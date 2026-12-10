@@ -17,6 +17,7 @@
  */
 
 import Base from 'stores/base'
+import { isWujieEmbedded } from 'core/embed'
 import { action } from 'mobx'
 import { get } from 'lodash'
 
@@ -24,7 +25,9 @@ export default class QuotaStore extends Base {
   module = 'resourcequotas'
 
   get apiVersion() {
-    return 'kapis/tenant.kubesphere.io/v1alpha2'
+    return isWujieEmbedded()
+      ? 'kapis/tenant.kubesphere.io/v1beta1'
+      : 'kapis/tenant.kubesphere.io/v1alpha2'
   }
 
   getPath({ cluster, workspace } = {}) {

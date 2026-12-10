@@ -12,3 +12,7 @@ export function extensionReadUrl({ cluster, namespace }, resource) {
     resource
   )
 }
+
+// List failures are shown in the page, including its retry action.
+export const readAlertList = (url, params) =>
+  request.get(url, params, {}, error => Promise.reject(error))

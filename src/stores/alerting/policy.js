@@ -19,7 +19,7 @@
 import { get, set } from 'lodash'
 import { action, observable } from 'mobx'
 import Base from 'stores/base'
-import { extensionReadUrl } from './readUrl'
+import { extensionReadUrl, readAlertList } from './readUrl'
 
 export default class AlertRuleStore extends Base {
   get yamlApiVersion() {
@@ -117,7 +117,7 @@ export default class AlertRuleStore extends Base {
 
     let result
     try {
-      result = await request.get(
+      result = await readAlertList(
         this.getResourceUrl({ cluster, namespace, type }),
         this.getFilterParams(params)
       )
@@ -152,11 +152,11 @@ export default class AlertRuleStore extends Base {
   async fetchCount({ cluster, namespace }) {
     try {
       const result = await Promise.all([
-        request.get(this.getResourceUrl({ cluster, namespace }), {
+        readAlertList(this.getResourceUrl({ cluster, namespace }), {
           page: 1,
           limit: -1,
         }),
-        request.get(
+        readAlertList(
           this.getResourceUrl({ cluster, namespace, type: 'builtin' }),
           { page: 1, limit: -1, builtin: true }
         ),

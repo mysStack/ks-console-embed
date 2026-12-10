@@ -22,7 +22,7 @@ import { action, observable } from 'mobx'
 import { LIST_DEFAULT_ORDER } from 'utils/constants'
 
 import Base from 'stores/base'
-import { extensionReadUrl } from './readUrl'
+import { extensionReadUrl, readAlertList } from './readUrl'
 
 export default class AlertStore extends Base {
   @observable
@@ -109,7 +109,7 @@ export default class AlertStore extends Base {
 
     let result
     try {
-      result = await request.get(
+      result = await readAlertList(
         this.getResourceUrl({ cluster, workspace, namespace, ruleName, type }),
         this.getFilterParams(params)
       )
@@ -145,11 +145,11 @@ export default class AlertStore extends Base {
   async fetchCount({ cluster, namespace }) {
     try {
       const result = await Promise.all([
-        request.get(this.getResourceUrl({ cluster, namespace }), {
+        readAlertList(this.getResourceUrl({ cluster, namespace }), {
           page: 1,
           limit: 1,
         }),
-        request.get(
+        readAlertList(
           this.getResourceUrl({ cluster, namespace, type: 'builtin' }),
           { page: 1, limit: 1, builtin: true }
         ),
