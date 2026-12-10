@@ -21,6 +21,7 @@ import { inject, observer } from 'mobx-react'
 import { debounce, get, unset } from 'lodash'
 import { renderRoutes } from 'utils/router.config'
 
+import { isWujieEmbedded } from 'core/embed'
 import { Nav } from 'components/Layout'
 import Selector from 'clusters/components/Selector'
 import { showNameAndAlias } from 'utils'
@@ -58,6 +59,8 @@ class ClusterLayout extends Component {
 
   render() {
     const { match, route, location } = this.props
+    if (isWujieEmbedded()) return renderRoutes(route.routes)
+
     const { detail } = this.props.clusterStore
 
     return (

@@ -22,6 +22,7 @@ import { isEmpty, isFunction } from 'lodash'
 import { Icon } from '@kube-design/components'
 import classnames from 'classnames'
 
+import { hostOwnsListBanner, isWujieEmbedded } from 'core/embed'
 import { getDocsUrl } from 'utils'
 import { ICON_TYPES } from 'utils/constants'
 
@@ -96,6 +97,9 @@ export default class Banner extends React.Component {
   }
 
   render() {
+    if (isWujieEmbedded() && hostOwnsListBanner(window.location.pathname))
+      return null
+
     const {
       className,
       title,

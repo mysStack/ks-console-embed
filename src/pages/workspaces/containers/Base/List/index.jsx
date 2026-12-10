@@ -16,6 +16,7 @@
  * along with KubeSphere Console.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { isWujieEmbedded } from 'core/embed'
 import { Nav } from 'components/Layout'
 import { get } from 'lodash'
 import { inject, observer } from 'mobx-react'
@@ -60,6 +61,19 @@ class WorkspaceLayout extends Component {
     const navs = globals.app.getWorkspaceNavs(this.workspace)
     const indexPath = get(navs, '[0].items[0].name')
 
+    const content =
+      indexPath &&
+      renderRoutes([
+        ...routes,
+        getIndexRoute({
+          path,
+          to: `${path}/${indexPath}`,
+          exact: true,
+        }),
+        getIndexRoute({ path: '*', to: '/404', exact: true }),
+      ])
+    if (isWujieEmbedded()) return content
+
     return (
       <div className="ks-page">
         <div className="ks-page-side">
@@ -75,18 +89,7 @@ class WorkspaceLayout extends Component {
             match={match}
           />
         </div>
-        <div className="ks-page-main">
-          {indexPath &&
-            renderRoutes([
-              ...routes,
-              getIndexRoute({
-                path,
-                to: `${path}/${indexPath}`,
-                exact: true,
-              }),
-              getIndexRoute({ path: '*', to: '/404', exact: true }),
-            ])}
-        </div>
+        <div className="ks-page-main">{content}</div>
       </div>
     )
   }
